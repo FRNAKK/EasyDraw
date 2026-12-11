@@ -286,6 +286,8 @@
         <div id="optionTools">
             <input type="text" id="imgUrl" placeholder="Incolla l'URL di un'immagine e premi Invio" aria-label="URL immagine">
             <button class="primary" onclick="updateImage()" title="Carica l'immagine dall'URL">Carica</button>
+            <button onclick="document.getElementById('fileInput').click()" title="Scegli un'immagine dal dispositivo">Da dispositivo</button>
+            <input type="file" id="fileInput" accept="image/*" hidden>
             <button onclick="setZoom()" id="zoomBtn" title="Modalità zoom: OFF / CAM / IMG">Zoom: OFF</button>
 
             <div class="slider-group">
@@ -348,6 +350,18 @@
 
         document.getElementById("imgUrl").addEventListener("keydown", function (e) {
             if (e.key === "Enter") updateImage();
+        });
+
+        var localObjectUrl = null;
+        document.getElementById("fileInput").addEventListener("change", function (e) {
+            var file = e.target.files && e.target.files[0];
+            if (!file) return;
+            if (localObjectUrl) URL.revokeObjectURL(localObjectUrl);
+            localObjectUrl = URL.createObjectURL(file);
+            document.getElementById("imgLayer").src = localObjectUrl;
+            document.getElementById("imgUrl").value = "";
+            document.getElementById("imgUrl").placeholder = "Immagine: " + file.name;
+            e.target.value = "";
         });
 
         function setZoom() {
