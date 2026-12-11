@@ -1,29 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="it">
 
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="mobile-web-app-capable" content="yes" />
     <meta charset="utf-8">
-    <title>Display Webcam Stream</title>
+    <title>EasyDraw</title>
 
     <style>
+        :root {
+            --panel-bg: rgba(20, 22, 28, 0.82);
+            --panel-border: rgba(255, 255, 255, 0.12);
+            --text: #f2f4f8;
+            --muted: #9aa3b2;
+            --accent: #4fd1c5;
+            --accent-strong: #2bb3a7;
+            --btn-bg: rgba(255, 255, 255, 0.08);
+            --btn-hover: rgba(255, 255, 255, 0.16);
+            --track: rgba(255, 255, 255, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            height: 100%;
+            background: #000;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            color: var(--text);
+        }
+
         #container {
-            /* margin: 0px ; */
             width: 100%;
             height: 100%;
             position: absolute;
             top: 0;
             left: 0;
-            /* border: 10px #333 solid; */
         }
 
         #videoElement {
             width: 100%;
             height: 100%;
+            object-fit: cover;
         }
-
-        /* background-color: #666; */
 
         #imgLayer {
             width: auto;
@@ -33,57 +56,261 @@
             top: 0;
             left: 0;
             z-index: 1;
-            scale: 1
+            scale: 1;
+            cursor: move;
+            user-select: none;
+            -webkit-user-drag: none;
+            touch-action: none;
         }
 
+        #imgLayer:active {
+            cursor: grabbing;
+        }
+
+        /* ---------- Pannello comandi ---------- */
         #optionButton {
-            width: auto;
-            height: auto;
             position: absolute;
-            top: 0;
-            left: 1%;
+            top: 12px;
+            left: 12px;
             z-index: 5;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: calc(100vw - 24px);
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
         }
 
         #optionTools {
-            width: auto;
-            height: auto;
-            position: relative;
-            left: 3%;
-            display: inline;
-            z-index: 5;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px 14px;
+            padding: 10px 12px;
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+        }
 
+        #optionTools[hidden] {
+            display: none;
+        }
+
+        /* Pulsanti */
+        button {
+            font: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            background: var(--btn-bg);
+            border: 1px solid transparent;
+            border-radius: 9px;
+            padding: 8px 12px;
+            min-height: 38px;
+            min-width: 38px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.05s;
+        }
+
+        button:hover {
+            background: var(--btn-hover);
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button:focus-visible,
+        input[type="text"]:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        button.icon {
+            padding: 8px 10px;
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #04211f;
+        }
+
+        button.primary:hover {
+            background: var(--accent-strong);
+        }
+
+        button#zoomBtn.on {
+            background: var(--accent);
+            color: #04211f;
+        }
+
+        /* Campo URL */
+        #imgUrl {
+            flex: 1 1 220px;
+            min-width: 160px;
+            min-height: 38px;
+            padding: 8px 12px;
+            font: inherit;
+            font-size: 14px;
+            color: var(--text);
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--panel-border);
+            border-radius: 9px;
+        }
+
+        #imgUrl::placeholder {
+            color: var(--muted);
+        }
+
+        /* Gruppi slider */
+        .slider-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 170px;
+            flex: 1 1 170px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .slider-label output {
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            font-weight: 600;
+        }
+
+        /* Slider: tracce e pollice più grandi e visibili */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 22px;
+            background: transparent;
+            margin: 0;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background: var(--track);
+        }
+
+        input[type="range"]::-moz-range-track {
+            height: 6px;
+            border-radius: 3px;
+            background: var(--track);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            margin-top: -7px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 3px solid #0b0d12;
+            box-shadow: 0 0 0 1px var(--accent);
+            transition: transform 0.1s;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 3px solid #0b0d12;
+            box-shadow: 0 0 0 1px var(--accent);
+        }
+
+        input[type="range"]:hover::-webkit-slider-thumb {
+            transform: scale(1.12);
+        }
+
+        input[type="range"]:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 4px;
+            border-radius: 4px;
+        }
+
+        /* Stato del pannello nascosto */
+        #optionButton.collapsed #optionTools {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            #optionTools {
+                width: calc(100vw - 24px);
+            }
+
+            .slider-group {
+                min-width: 100%;
+            }
         }
     </style>
 </head>
 
 <body>
     <div id="container">
-        <video autoplay="true" id="videoElement"></video>
+        <video autoplay="true" playsinline id="videoElement"></video>
         <img src="https://imagesvc.meredithcorp.io/v3/mm/image?url=https%3A%2F%2Fstatic.onecms.io%2Fwp-content%2Fuploads%2Fsites%2F6%2F2020%2F12%2F03%2FHouse-of-the-Dragon-2.jpeg"
-            alt="unloaded.." id='imgLayer' />
-
+            alt="Immagine di sovrapposizione" id="imgLayer" />
     </div>
+
     <div id="optionButton">
-        <button onclick="hideMenu()">*</button>
-        <button onclick="toggleFullscreen()">FS</button>
-
-
-        <div id="optionTools">
-            <input type="text" id="imgUrl">
-            <button onclick="updateImage()"> Load</button>
-            <button onclick="setZoom()" id="zoomBtn">OFF</button>
-            <input type="range" min="0" max="100" step="1" value="20" onchange="setOpacity(this.value)">
-            <input type="range" min="0.1" max="5" step="0.1" value="1" onchange="setScale(this.value)">
+        <div class="toolbar">
+            <button class="icon" id="menuBtn" onclick="hideMenu()" title="Mostra / nascondi pannello" aria-expanded="true">&#9776; Menu</button>
+            <button class="icon" onclick="toggleFullscreen()" title="Schermo intero" aria-label="Schermo intero">&#x26F6; Schermo intero</button>
         </div>
 
+        <div id="optionTools">
+            <input type="text" id="imgUrl" placeholder="Incolla l'URL di un'immagine e premi Invio" aria-label="URL immagine">
+            <button class="primary" onclick="updateImage()" title="Carica l'immagine dall'URL">Carica</button>
+            <button onclick="setZoom()" id="zoomBtn" title="Modalità zoom: OFF / CAM / IMG">Zoom: OFF</button>
 
+            <div class="slider-group">
+                <label class="slider-label" for="opacityRange">
+                    <span>Opacità</span>
+                    <output id="opacityOut">20%</output>
+                </label>
+                <input type="range" id="opacityRange" min="0" max="100" step="1" value="20"
+                    oninput="setOpacity(this.value)" aria-label="Opacità immagine">
+            </div>
 
+            <div class="slider-group">
+                <label class="slider-label" for="scaleRange">
+                    <span>Dimensione</span>
+                    <output id="scaleOut">1.0x</output>
+                </label>
+                <input type="range" id="scaleRange" min="0.1" max="5" step="0.1" value="1"
+                    oninput="setScale(this.value)" aria-label="Dimensione immagine">
+            </div>
+        </div>
     </div>
 
     <script>
         var video = document.querySelector("#videoElement");
-        var activeZoom = "off"
+        var activeZoom = "off";
 
         const constraint = {
             video: {
@@ -101,74 +328,73 @@
                     exact: 'environment'
                 }
             }
-        }
+        };
 
-
-        if (navigator.mediaDevices.getUserMedia) {
-
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
             navigator.mediaDevices.getUserMedia(constraint)
                 .then(function (stream) {
                     video.srcObject = stream;
                 })
-                .catch(function (err0r) {
-                    console.log("Something went wrong!");
+                .catch(function (err) {
+                    console.log("Impossibile avviare la videocamera:", err);
                 });
         }
 
         function updateImage() {
-            var url = document.getElementById("imgUrl").value
-            console.log(url)
-            document.getElementById("imgLayer").src = url
+            var url = document.getElementById("imgUrl").value.trim();
+            if (!url) return;
+            document.getElementById("imgLayer").src = url;
         }
+
+        document.getElementById("imgUrl").addEventListener("keydown", function (e) {
+            if (e.key === "Enter") updateImage();
+        });
+
         function setZoom() {
-            var zoomBtn = document.getElementById("zoomBtn")
+            var zoomBtn = document.getElementById("zoomBtn");
 
             if (activeZoom == "camera") {
-                activeZoom = "image"
-                zoomBtn.innerHTML = "IMG"
+                activeZoom = "image";
+                zoomBtn.textContent = "Zoom: IMG";
             }
             else if (activeZoom == "image") {
-                activeZoom = "off"
-                zoomBtn.innerHTML = "OFF"
+                activeZoom = "off";
+                zoomBtn.textContent = "Zoom: OFF";
             }
             else {
-                activeZoom = "camera"
-                zoomBtn.innerHTML = "CAM"
+                activeZoom = "camera";
+                zoomBtn.textContent = "Zoom: CAM";
             }
+            zoomBtn.classList.toggle("on", activeZoom !== "off");
+            zoomBtn.setAttribute("aria-pressed", String(activeZoom !== "off"));
         }
 
         function setOpacity(value) {
-            document.getElementById("imgLayer").style.opacity = value / 100
+            document.getElementById("imgLayer").style.opacity = value / 100;
+            document.getElementById("opacityOut").textContent = value + "%";
         }
+
         function setScale(value) {
-            document.getElementById("imgLayer").style.scale = value
+            document.getElementById("imgLayer").style.scale = value;
+            document.getElementById("scaleOut").textContent = Number(value).toFixed(1) + "x";
         }
 
         function hideMenu() {
-            var icons = document.getElementById("optionTools")
-            var status = icons.style.display
-            if (status == "none") {
-                icons.style.display = "inline"
-            }
-            else {
-                icons.style.display = "none"
-            }
+            var panel = document.getElementById("optionButton");
+            var btn = document.getElementById("menuBtn");
+            var collapsed = panel.classList.toggle("collapsed");
+            btn.setAttribute("aria-expanded", String(!collapsed));
         }
 
         function toggleFullscreen() {
-            var stat = document.fullscreenElement;
-            if (!stat) {
+            if (!document.fullscreenElement) {
                 document.body.requestFullscreen();
             }
-
             else {
-                document.exitFullscreen()
+                document.exitFullscreen();
             }
         }
-
-
     </script>
-
 
     <script>
         var dragItem = document.querySelector("#imgLayer");
@@ -213,7 +439,6 @@
 
         function drag(e) {
             if (active) {
-
                 e.preventDefault();
 
                 if (e.type === "touchmove") {
